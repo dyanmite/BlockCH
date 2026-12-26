@@ -1,0 +1,16 @@
+{
+  "chainId": 84532,
+  "token": "0x89c30f7b319e3d944df0d36d91a9b2b17c43a441",
+  "forwarder": "0xfcd00b5593f784a9e66542685b8bcd18c17c75ba",
+  "lastHands": "0x1d122e8e17b5e0ac8768e1f865859572aa5cc4d2",
+  "operator": "0x14840d8897ff017Aae22bC1D1DF37B3337978DE5",
+  "block": 76941263,
+  "times": {
+    "ship": 1800,
+    "leg": 300,
+    "window": 900,
+    "pickup": 600,
+    "bench": 300
+  },
+  "explorer": "https://sepolia.basescan.org"
+}
