@@ -13,10 +13,35 @@
 </head>
 <body>
 <header class="top">
-  <h1>LastHands</h1>
-  <p>Whoever accepts a parcel is responsible for it.</p>
+  <h1><a href="#start">LastHands</a></h1>
+  <p class="tagline">Whoever accepts a parcel is responsible for it.</p>
   <p class="wallet" id="wallet"></p>
 </header>
+<section id="intro" class="intro" hidden>
+  <div class="ask">
+    <h2>The phone came back as a brick. Who pays?</h2>
+    <div class="answer">
+      <p>Whoever accepted it last.</p>
+      <div class="row"><button class="btn main" data-intro="open">Open the app</button><button class="btn" data-intro="replay">Play again</button></div>
+    </div>
+  </div>
+  <div class="route" role="img" aria-label="A buyer returns a phone. The courier accepts it and the buyer is refunded. The warehouse accepts it, and there the phone is swapped for a brick. The seller refuses the brick, so the warehouse pays.">
+    <div class="band" style="--c:var(--buyer)"><b>Buyer</b><span></span></div>
+    <div class="band" style="--c:var(--courier)"><b>Courier</b><span></span></div>
+    <div class="band" style="--c:var(--warehouse)"><b>Warehouse</b><span></span></div>
+    <div class="band" style="--c:var(--seller)"><b>Seller</b><span></span></div>
+    <div class="ride">
+      <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMax" stroke="#1d2b64" stroke-width="5" stroke-linejoin="round">
+        <path d="M30 92h140v30H30z" fill="#8f6732"/>
+        <g class="phone"><rect x="72" y="14" width="56" height="98" rx="9" fill="#1d2b64"/><rect x="79" y="24" width="42" height="78" rx="3" fill="#c9ddf5" stroke="none"/></g>
+        <g class="brick"><path d="M44 58 58 44h100l-14 14z" fill="#d9785f"/><path d="M144 58l14-14v44l-14 14z" fill="#96402c"/><path d="M44 58h100v44H44z" fill="#b9553d"/></g>
+        <path d="M30 92 8 112l22 8zM170 92l22 20-22 8z" fill="#dcb179"/>
+        <path d="M30 92h140v98H30z" fill="#c99a5b"/><path d="M100 92v98" stroke="#fff" stroke-width="12" opacity=".75"/><path d="M118 140h38v34h-38z" fill="#fff" stroke-width="3"/><path d="M125 150h24M125 158h24M125 166h14" stroke-width="3"/>
+      </svg>
+      <p class="stamp">Warehouse pays</p>
+    </div>
+  </div>
+</section>
 <nav class="plies" id="roles" aria-label="Who you are"></nav>
 <main id="main" class="desk"><p class="loading">Loading parcels…</p></main>
 <div id="toast" role="status" aria-live="polite"></div>

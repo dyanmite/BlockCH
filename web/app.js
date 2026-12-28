@@ -10,6 +10,7 @@ const MOVING = ["Funded", "Outbound", "ReturnOpen", "Inbound"];
 
 let cfg, st, who, skew = 0, busy = false, drawn = "", picked = null;
 let role = "buyer";
+let shownTabs = "";
 const view = {}; // per parcel and hop: what this browser has typed, checked or revealed
 
 async function call(path, body) {
@@ -204,12 +205,42 @@ function backers() {
     ${box("Insurer", "Puts up the courier's deposit, so a courier needs no cash of its own. A courier that loses an item owes the insurer and gets no more cover until it pays.", "insurer", k, "Behind the courier now")}</div></div>`;
 }
 
+// ───────────── opening screen: the parcel's trip, one step at a time ─────────────
+const STORY = [ // where the parcel is, then what each person's band says
+  [0, "Sends the phone back", "", "", ""],
+  [1, "Refunded in full", "₹20,000 at stake", "", ""],
+  [2, "Refunded in full", "Free to go", "₹20,000 at stake", ""],
+  [2, "Refunded in full", "Free to go", "Someone swaps the phone", ""],
+  [2, "Refunded in full", "Free to go", "₹20,000 at stake", "Refuses the brick"],
+  [2, "Refunded in full", "Free to go", "Loses its deposit", "Gets paid"],
+];
+let telling;
+function tell(step = 0) {
+  clearTimeout(telling);
+  const [at, ...says] = STORY[step];
+  const el = $("#intro");
+  el.style.setProperty("--at", at);
+  el.classList.toggle("swapped", step >= 3);
+  el.classList.toggle("paid", step === 5);
+  el.querySelectorAll(".band").forEach((b, i) => { b.classList.toggle("on", i === at); b.lastElementChild.textContent = says[i]; });
+  if (step < 5) telling = setTimeout(tell, 1700, step + 1);
+}
+function opening(on) {
+  if (on === !$("#intro").hidden) return;
+  $("#intro").hidden = !on;
+  document.body.classList.toggle("opening", on);
+  clearTimeout(telling);
+  if (on) tell(matchMedia("(prefers-reduced-motion: reduce)").matches ? 5 : 0);
+}
+
 function render(force) {
-  $("#roles").innerHTML = Object.entries(ROLES).map(([r, label]) => {
+  if (!st) return;
+  const tabs = Object.entries(ROLES).map(([r, label]) => {
     role0 = r;
     const n = st.units.filter(needsMe).length;
     return `<button data-role="${r}" style="--c:var(--${r})" aria-pressed="${r === role}">${label}${n ? `<span class="todo" aria-label="${n} waiting">${n}</span>` : ""}</button>`;
   }).join("");
+  if (tabs !== shownTabs) $("#roles").innerHTML = shownTabs = tabs; // redrawing every refresh would drop keyboard focus
   document.documentElement.style.setProperty("--ply", `var(--${role})`);
   const purse = { seller: "seller", buyer: "buyer", courier: "courier", warehouse: "warehouse" }[role];
   $("#wallet").innerHTML = purse ? `Your balance: ${rupees(st.balances[purse])}${role === "buyer" ? btn("Add test money", "faucet", "small") : role === "courier" ? ". Your insurer covers your deposits." : ""}` : "";
@@ -332,11 +363,13 @@ async function run(work) {
   }
 }
 
-function go(r, id) { role = r; if (id !== undefined) picked = id; location.hash = `${role}${typeof picked === "number" ? "/" + picked : ""}`; render(true); }
+function go(r, id) { opening(false); role = r; if (id !== undefined) picked = id; location.hash = `${role}${typeof picked === "number" ? "/" + picked : ""}`; render(true); }
 document.addEventListener("click", (e) => {
   const el = e.target.closest("button");
   if (!el || busy) return;
-  if (el.dataset.role) go(el.dataset.role);
+  if (el.dataset.intro === "replay") tell();
+  else if (el.dataset.intro) { go("seller"); $('#roles [aria-pressed="true"]')?.focus(); }
+  else if (el.dataset.role) go(el.dataset.role);
   else if (el.dataset.pick) go(role, Number(el.dataset.pick));
   else if (el.dataset.do) { e.preventDefault(); run(() => DO[el.dataset.do](current(), el)); }
 });
@@ -344,12 +377,12 @@ document.addEventListener("submit", (e) => { e.preventDefault(); run(() => SUBMI
 document.addEventListener("toggle", (e) => { if (e.target.matches?.(".log")) view.log = e.target.open; }, true);
 
 async function refresh() { st = await call("/api/state"); skew = st.now - Date.now() / 1000; }
-function fromHash() { const [r, id] = location.hash.slice(1).split("/"); if (ROLES[r]) role = r; if (Number(id)) picked = Number(id); }
+function fromHash() { const [r, id] = location.hash.slice(1).split("/"); opening(!ROLES[r]); if (ROLES[r]) role = r; if (Number(id)) picked = Number(id); }
 addEventListener("hashchange", () => { fromHash(); render(); });
+fromHash();
 try {
   cfg = await call("/api/config");
   who = Object.fromEntries(Object.entries(cfg.people).map(([k, p]) => [k, privateKeyToAccount(p.key)]));
-  fromHash();
   await refresh();
   render(true);
   setInterval(tick, 1000);
