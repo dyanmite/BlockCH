@@ -11,6 +11,7 @@ const MOVING = ["Funded", "Outbound", "ReturnOpen", "Inbound"];
 let cfg, st, who, skew = 0, busy = false, drawn = "", picked = null;
 let role = "buyer";
 let shownTabs = "";
+const seen = {}; // the state each parcel was last drawn in, so a stamp lands only once
 const view = {}; // per parcel and hop: what this browser has typed, checked or revealed
 
 async function call(path, body) {
@@ -89,15 +90,29 @@ function sentence(u) {
 }
 
 // ───────────── drawing ─────────────
-const BOX = `<svg viewBox="0 0 44 40" aria-hidden="true"><path d="M3 11 22 3l19 8v20l-19 8-19-8z" fill="#c99a5b" stroke="#1d2b64" stroke-width="2.5" stroke-linejoin="round"/><path d="m3 11 19 8 19-8M22 19v20" fill="none" stroke="#1d2b64" stroke-width="2.5" stroke-linejoin="round"/><path d="m12 7 19 8v7" fill="none" stroke="#fff" stroke-width="3"/></svg>`;
-function hands(u) {
+const draw = (box, ids) => `<svg viewBox="${box}" preserveAspectRatio="xMidYMax" stroke="#1d2b64" stroke-width="5" stroke-linejoin="round" aria-hidden="true">${ids.map((i) => `<use href="#${i}"/>`).join("")}</svg>`;
+const ITEM = { genuine: "phone", brick: "brick", clone: "clone", broken: "broken" };
+/** What each person's lane says about them right now. */
+function lane(u, r) {
+  const p = rupees(u.price), refunded = has(u, "Refunded"), lost = has(u, "Forfeited");
+  if (r === "seller") return u.state === "Listed" ? "Selling it" : u.state === "Funded" ? "Packing it" : u.state === "Outbound" ? "Sent it" : u.state === "Delivered" ? (Number(u.advance) ? "Paid 75% early" : "") : u.state !== "Closed" ? "Waiting for it" : lost || (has(u, "Bought") && !refunded) ? "Paid" : handsOf(u) === "seller" ? "Has the item" : "";
+  if (r === "buyer") return refunded ? "Refunded in full" : u.state === "Delivered" || (u.state === "Closed" && has(u, "Bought")) ? "Has the item" : u.state === "ReturnOpen" ? "Sending it back" : has(u, "Bought") ? `Paid ${p}` : "";
+  if ((u.state === "Outbound" || u.state === "Inbound") && handsOf(u) === r) return `${p} at stake`;
+  if (lost && roleOf(u.holder) === r) return "Lost its deposit";
+  if (r === "bench" && benchDrawn(u) && u.state !== "Closed") return "Picked at random";
+  if (r === "bench" && u.state === "Closed" && handsOf(u) === r) return "Accepted the item";
+  return u.events.some((e) => e.name === "Accepted" && roleOf(e.args.firm) === r) ? "Free to go" : "";
+}
+function hands(u, landed) {
   const stops = ["seller", "warehouse", "courier", "buyer"];
   if (!isZero(u.bench) || handsOf(u) === "bench") stops.push("bench");
   const at = stops.indexOf(handsOf(u));
-  const live = u.state === "Outbound" || u.state === "Inbound";
+  const inside = role === "judge" && u.state !== "Closed" && ITEM[memo(u).kind]; // only the judge sees into the box
+  const [text, colour] = outcome(u);
   return `<div class="hands" style="--n:${stops.length};--at:${at}">
-    <div class="parcel" data-key="${u.id}">${BOX}<b>${live ? rupees(u.price) + " at stake" : ""}</b></div>
-    <ol>${stops.map((s, i) => `<li style="--c:var(--${s})"${i === at ? ' aria-current="step"' : ""}>${ROLES[s]}</li>`).join("")}</ol></div>`;
+    <ol>${stops.map((s, i) => `<li style="--c:var(--${s})"${i === at ? ' aria-current="step"' : ""}><b>${ROLES[s]}</b><span>${lane(u, s)}</span></li>`).join("")}</ol>
+    <div class="parcel" data-key="${u.id}">${draw("0 8 200 186", inside ? ["box-back", inside, "box-front"] : ["box-shut"])}
+      ${u.state === "Closed" ? `<p class="stamp${landed ? " landed" : ""}${at === 0 ? " first" : at === stops.length - 1 ? " last" : ""}" style="--c:${colour}">${text}</p>` : ""}</div></div>`;
 }
 
 const vkey = (u) => `${u.id}:${u.hop}:${u.state}:${role}`;
@@ -119,11 +134,11 @@ function blindCheck(u, takeLabel) {
   const verdict = !m.result ? "" : m.result.ok
     ? `<p class="verdict yes">This matches the item that was sold.</p>`
     : `<p class="verdict no">Doesn't match: ${esc(m.result.failed.join(", "))}. Don't accept it. The ${handsOf(u)} stays responsible.</p>`;
-  return `<form data-form="check"><h3>Check the item yourself</h3>
+  return `${verdict}${m.result?.ok ? `<div class="row">${btn(takeLabel, "take", "main")}</div>` : ""}
+    <form data-form="check"><h3>Check the item yourself</h3>
     <p>Write down what you see. You aren't shown the right answer, only whether it matches.</p>
     ${form(m.reading)}
-    <div class="row">${btn("Read the item in front of me", "scan")}<button class="btn ${m.result?.ok ? "" : "main"}">Check</button></div></form>
-    ${verdict}${m.result?.ok ? `<div class="row">${btn(takeLabel, "take", "main")}</div>` : ""}`;
+    <div class="row">${btn("Read the item in front of me", "scan")}<button class="btn ${m.result?.ok ? "" : "main"}">Check</button></div></form>`;
 }
 
 function action(u) {
@@ -174,23 +189,21 @@ const TABLE = [
   ["clone", "A perfect clone", "Same serial and weight. Only the chip differs."], ["broken", "The real item, screen smashed", "Someone damaged it."],
 ];
 
-function slip(u) {
+function slip(u, landed) {
   if (!u) return `<div class="slip"><h2>No parcels yet</h2><p>Switch to Seller and list an item to start.</p></div>`;
-  const [text, colour] = outcome(u);
   const body = role === "judge"
     ? `<h3>What's really in the box?</h3><p>Swap it without telling anyone. Whoever checks next sees what you put here.</p>
-       <div class="options">${TABLE.map(([k, t, d]) => `<button data-do="swap" data-kind="${k}" aria-pressed="${memo(u).kind === k}"><b>${t}</b>${d}</button>`).join("")}</div>`
+       <div class="options">${TABLE.map(([k, t, d]) => `<button data-do="swap" data-kind="${k}" aria-pressed="${memo(u).kind === k}">${draw("36 8 128 110", [ITEM[k]])}<span><b>${t}</b>${d}</span></button>`).join("")}</div>`
     : u.state === "Closed" ? "" : action(u);
-  return `<div class="slip"><header><h2>${esc(u.name)}</h2><p class="price">${rupees(u.price)}</p></header>
-    ${hands(u)}<p class="says">${sentence(u)}</p>
-    ${u.state === "Closed" ? `<p class="stamp" style="--c:${colour}">${text}</p>` : ""}
+  return `<div class="slip"><div class="stage"><header><h2>${esc(u.name)}</h2><p class="price">${rupees(u.price)}</p></header>
+    ${hands(u, landed)}</div><p class="says">${sentence(u)}</p>
     ${body ? `<div class="act">${body}</div>` : ""}
     <details class="log"${view.log ? " open" : ""}><summary>History on the blockchain</summary><ol>${u.events.map((e) => `<li><span>${LOG[e.name]?.(e.args) ?? e.name}</span>${cfg.explorer ? `<a href="${esc(cfg.explorer)}/tx/${e.tx}" target="_blank" rel="noopener">View transaction</a>` : `<code>${e.tx.slice(0, 10)}…</code>`}</li>`).join("")}</ol></details></div>`;
 }
 
 function sell() {
   return `<div class="slip"><h2>List an item</h2><p>These details are locked in now, so neither side can change the story later. They stay private; only a scrambled fingerprint goes on the blockchain.</p>
-    <form data-form="list">${form({ serial: `356938${Math.floor(1e8 + Math.random() * 9e8)}`, weight: 412, accessories: 2, powersOn: true, screenIntact: true, unlocked: true },
+    <form class="act" data-form="list">${form({ serial: `356938${Math.floor(1e8 + Math.random() * 9e8)}`, weight: 412, accessories: 2, powersOn: true, screenIntact: true, unlocked: true },
     `<div class="fields"><label>Item name<input name="name" maxlength="60" value="Pixel 9, 128 GB"></label><label>Price in rupees<input name="price" inputmode="numeric" value="20000"></label></div>`)}
     <div class="row"><button class="btn main">List for sale</button></div></form></div>`;
 }
@@ -198,11 +211,13 @@ function sell() {
 function backers() {
   const line = (l) => ({ limit: l[2], used: l[3], overdue: l[4] });
   const s = line(st.lines.seller), k = line(st.lines.courier);
-  const box = (title, text, name, l, usedLabel) => `<section><h3>${title}</h3><p>${text}</p><dl class="facts">
-    <dt>Free balance</dt><dd>${rupees(st.balances[name])}</dd><dt>${usedLabel}</dt><dd>${rupees(l.used)} of ${rupees(l.limit)}</dd><dt>Owed after a loss</dt><dd>${rupees(l.overdue)}</dd></dl></section>`;
-  return `<div class="sheet"><div class="full"><h2>Who carries the risk</h2><p>Buyers' money is always held in full. These two backers choose to take a risk, up to a limit they set.</p>
-    ${box("Financier", "Pays the seller 75% on delivery and is repaid when the return window ends. If an item comes back, the seller's next sales repay it first.", "financier", s, "Paid out early to the seller")}
-    ${box("Insurer", "Puts up the courier's deposit, so a courier needs no cash of its own. A courier that loses an item owes the insurer and gets no more cover until it pays.", "insurer", k, "Behind the courier now")}</div></div>`;
+  const box = (title, text, name, l, usedLabel) => `<section class="act"><h3>${title}</h3><p>${text}</p>
+    <p class="risk"><b>${rupees(l.used)}</b> of ${rupees(l.limit)} ${usedLabel}</p>
+    <div class="bar"><i style="width:${Math.min(100, (Number(l.used) / Number(l.limit)) * 100 || 0)}%"></i></div>
+    <dl class="facts"><dt>Free balance</dt><dd>${rupees(st.balances[name])}</dd><dt>Owed after a loss</dt><dd>${rupees(l.overdue)}</dd></dl></section>`;
+  return `<div class="sheet"><div class="full"><h2>Who carries the risk</h2><p>Buyers' money is always held in full. These two backers choose to take a risk, up to a limit they set.</p><div class="pair">
+    ${box("Financier", "Pays the seller 75% on delivery and is repaid when the return window ends. If an item comes back, the seller's next sales repay it first.", "financier", s, "paid early to the seller")}
+    ${box("Insurer", "Puts up the courier's deposit, so a courier needs no cash of its own. A courier that loses an item owes the insurer and gets no more cover until it pays.", "insurer", k, "behind the courier now")}</div></div></div>`;
 }
 
 // ───────────── opening screen: the parcel's trip, one step at a time ─────────────
@@ -257,7 +272,8 @@ function render(force) {
     ${role === "seller" ? `<p>${btn("List an item", "new", "small")}</p>` : ""}
     ${list.length ? "" : "<p>Nothing here yet.</p>"}
     <ul>${list.map((x) => `<li class="${x.state === "Closed" ? "done" : ""}"><button data-pick="${x.id}" aria-current="${x.id === picked}"><b>${esc(x.name)}</b><span>No. ${x.id}</span><small>${short(x)}</small></button></li>`).join("")}</ul></div>
-    ${picked === "new" ? sell() : slip(u)}</div>`;
+    ${picked === "new" ? sell() : slip(u, u && seen[u.id] && seen[u.id] !== u.state)}</div>`;
+  if (u) seen[u.id] = u.state;
   $('.stack [aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
   const strip = $(".hands");
   if (strip && before && before !== strip.style.getPropertyValue("--at")) { // let the parcel travel from where it was
@@ -334,6 +350,7 @@ const SUBMIT = {
     const m = memo(u);
     m.reading = readForm(f);
     m.result = await call("/api/check", { ...(await proof(person(u), u.id, "check")), reading: m.reading });
+    setTimeout(() => $(".act")?.scrollIntoView({ block: "nearest" })); // the result sits above the form
   },
   list: async (_, f) => {
     const d = readForm(f), price = Math.round(Number(d.price) * 100);

@@ -4,7 +4,7 @@
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | A real phone and a brick | "Someone returns this instead of this. Who pays? Today, usually the seller." |
+| 0:00 | Opening screen, Play again | "A phone goes back, and a brick arrives. Who pays? Today, usually the seller." |
 | 0:20 | Seller: list. Buyer: buy | "The seller locks in what they're selling. The contract holds the money, not the seller." |
 | 0:45 | Courier: check, accept. Buyer: accept | "The courier isn't told the right answer. By accepting, ₹20,000 goes on the line." |
 | 1:10 | Buyer: return. Courier: accept | "One tap: the buyer has their full refund, and the courier is responsible." |

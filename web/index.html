@@ -17,6 +17,15 @@
   <p class="tagline">Whoever accepts a parcel is responsible for it.</p>
   <p class="wallet" id="wallet"></p>
 </header>
+<svg style="display:none" aria-hidden="true">
+  <g id="box-back"><path d="M30 92h140v30H30z" fill="#8f6732"/></g>
+  <g id="phone"><rect x="72" y="14" width="56" height="98" rx="9" fill="#1d2b64"/><rect x="79" y="24" width="42" height="78" rx="3" fill="#c9ddf5" stroke="none"/></g>
+  <g id="clone"><rect x="72" y="14" width="56" height="98" rx="9" fill="#fff" stroke-dasharray="9 7"/><rect x="81" y="25" width="38" height="76" rx="3" fill="#dde1ea" stroke="none"/></g>
+  <g id="broken"><use href="#phone"/><path d="m82 30 14 16-7 12 17 10-9 14 14 16M96 46l18-10M106 68l12-4" fill="none" stroke="#b51c2b" stroke-width="4"/></g>
+  <g id="brick"><path d="M44 58 58 44h100l-14 14z" fill="#d9785f"/><path d="M144 58l14-14v44l-14 14z" fill="#96402c"/><path d="M44 58h100v44H44z" fill="#b9553d"/></g>
+  <g id="box-front"><path d="M30 92 8 112l22 8zM170 92l22 20-22 8z" fill="#dcb179"/><path d="M30 92h140v98H30z" fill="#c99a5b"/><path d="M100 92v98" stroke="#fff" stroke-width="12" opacity=".75"/><path d="M118 140h38v34h-38z" fill="#fff" stroke-width="3"/><path d="M125 150h24M125 158h24M125 166h14" stroke-width="3"/></g>
+  <g id="box-shut"><path d="M30 92 48 70h104l18 22z" fill="#dcb179"/><path d="M30 92h140v98H30z" fill="#c99a5b"/><path d="M100 70v120" stroke="#fff" stroke-width="12" opacity=".75"/><path d="M118 140h38v34h-38z" fill="#fff" stroke-width="3"/><path d="M125 150h24M125 158h24M125 166h14" stroke-width="3"/></g>
+</svg>
 <section id="intro" class="intro" hidden>
   <div class="ask">
     <h2>The phone came back as a brick. Who pays?</h2>
@@ -32,11 +41,7 @@
     <div class="band" style="--c:var(--seller)"><b>Seller</b><span></span></div>
     <div class="ride">
       <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMax" stroke="#1d2b64" stroke-width="5" stroke-linejoin="round">
-        <path d="M30 92h140v30H30z" fill="#8f6732"/>
-        <g class="phone"><rect x="72" y="14" width="56" height="98" rx="9" fill="#1d2b64"/><rect x="79" y="24" width="42" height="78" rx="3" fill="#c9ddf5" stroke="none"/></g>
-        <g class="brick"><path d="M44 58 58 44h100l-14 14z" fill="#d9785f"/><path d="M144 58l14-14v44l-14 14z" fill="#96402c"/><path d="M44 58h100v44H44z" fill="#b9553d"/></g>
-        <path d="M30 92 8 112l22 8zM170 92l22 20-22 8z" fill="#dcb179"/>
-        <path d="M30 92h140v98H30z" fill="#c99a5b"/><path d="M100 92v98" stroke="#fff" stroke-width="12" opacity=".75"/><path d="M118 140h38v34h-38z" fill="#fff" stroke-width="3"/><path d="M125 150h24M125 158h24M125 166h14" stroke-width="3"/>
+        <use href="#box-back"/><g class="phone"><use href="#phone"/></g><g class="brick"><use href="#brick"/></g><use href="#box-front"/>
       </svg>
       <p class="stamp">Warehouse pays</p>
     </div>
