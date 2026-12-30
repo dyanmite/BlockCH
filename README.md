@@ -81,7 +81,7 @@ The link is the serial number, weight, accessories, three condition checks, and 
 
 Also true: condition is judged by three simple checks, not a full diagnostic. A stolen buyer key could confirm a delivery. The contract has not been professionally audited.
 
-**Money in India:** the prototype uses play money. Stablecoins have [no clear legal status for payments](https://www.legal500.com/developments/thought-leadership/stablecoins-in-india-a-regulatory-conundrum/), so a real launch needs legal advice and a licensed payment partner.
+**Money in India:** the prototype uses play money. Stablecoins have [no clear legal status for payments](https://www.mondaq.com/india/fin-tech/1729158/stablecoins-in-india-a-regulatory-conundrum), so a real launch needs legal advice and a licensed payment partner.
 
 ## What is new
 
