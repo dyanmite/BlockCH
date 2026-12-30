@@ -187,3 +187,8 @@ Our live deployment on Base Sepolia (chain ID 84532). Deploying again writes new
 | Forwarder | `0xfCd00B5593F784A9e66542685B8BCD18c17C75BA` | [View on BaseScan](https://sepolia.basescan.org/address/0xfCd00B5593F784A9e66542685B8BCD18c17C75BA) | [Verified on Sourcify](https://repo.sourcify.dev/84532/0xfCd00B5593F784A9e66542685B8BCD18c17C75BA) |
 
 **Demo only:** the server gives every visitor the demo people's keys, so anyone with the link can act as anyone. That is fine for play money. A real version keeps each key on its owner's device.
+
+
+## Tools used
+
+Much of the code and documentation was written with Claude Code, Anthropic's AI coding tool. Built with Solidity, OpenZeppelin, Hardhat, viem and Node.js.
