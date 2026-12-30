@@ -2,7 +2,9 @@
 
 **Whoever accepts a parcel is responsible for it, with money behind the promise.**
 
-Track 3, Returns and Disputes. Built for third-party warehouses that ship serialised goods (phones, laptops, cameras) for many independent sellers.
+**[Watch the 4-minute demo](https://youtu.be/a7Z8pIksPDY)** | [Live contract on Base Sepolia](https://sepolia.basescan.org/address/0x1d122e8E17B5E0AC8768E1f865859572aa5CC4d2) | [Verified source](https://repo.sourcify.dev/84532/0x1d122e8E17B5E0AC8768E1f865859572aa5CC4d2) | [Set it up](#run-it)
+
+Team Paradise. Track 3, Returns and Disputes. Built for third-party warehouses that ship serialised goods (phones, laptops, cameras) for many independent sellers.
 
 ## The problem
 
@@ -119,25 +121,61 @@ At Base mainnet's gas price on 26 December 2026 (0.006 gwei, ETH at ₹1,54,152)
 
 ## Run it
 
-Needs Node 22 or newer. Use two terminals.
+You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 22 or newer. This runs on your own computer with a local test blockchain, so you need no wallet, no test ETH and no `.env` file. Ports 8545 and 4310 must be free.
+
+**1. Download, install and build**
 
 ```
+git clone https://github.com/dyanmite/BlockCH.git
+cd BlockCH
 npm install
 npm run build
-npm run chain          # terminal 1
-npm run deploy:local   # terminal 2
-npm start              # then open http://localhost:4310
 ```
+
+**2. Start the local blockchain** and leave it running
+
+```
+npm run chain
+```
+
+**3. Open a second terminal in the same folder**, put the contracts on it and start the app
+
+```
+npm run deploy:local
+npm start
+```
+
+**4. Open http://localhost:4310**
+
+If you restart the local blockchain, repeat step 3.
+
+### Try it: the phone that became a brick
+
+Click **Open the app**, then play every role through the tabs:
+
+1. **Seller**: List for sale. **Buyer**: Buy.
+2. **Courier**: Read the item in front of me, Check, Accept.
+3. **Buyer**: Show what I bought, accept it, then Return this item.
+4. **Courier**: read, check and accept again. The buyer is refunded in that same transaction.
+5. **Warehouse**: read, check and accept. **Judge**: choose A brick.
+6. **Seller**: read and check. It doesn't match.
+7. **Warehouse**: It's lost or swapped, then confirm. Its deposit pays the seller.
+
+Each handover has a 5-minute timer. To see the chip check, start a new parcel, choose **A perfect clone** as the Judge after the buyer pays, and try to accept it as the Courier.
+
+### Test it
 
 Check it: `npm test` runs 32 contract tests, including a randomised one that no money ever leaks. `npm run demo` runs the fraud stories against the running app. To include the timer story, set `SHIP_TIME=10 LEG_TIME=12 RETURN_WINDOW=10 PICKUP_TIME=8 BENCH_TIME=12` before `npm run deploy:local`.
 
 ## Put it on Base Sepolia
 
+You don't need this to try the app. `testnet:keys` creates the `.env` file; [`.env.example`](.env.example) explains each setting. Never commit `.env`.
+
 ```
 npm run testnet:keys     # makes a throwaway wallet in .env and prints its address
 npm run testnet:deploy   # after sending that address a little test ETH
 npm run testnet:verify   # publishes the source code
-npm run testnet:start
+npm run testnet:start    # or testnet:clean, which hides parcels that are already finished
 ```
 
 Our live deployment on Base Sepolia (chain ID 84532). Deploying again writes new addresses to `deployment.json`.

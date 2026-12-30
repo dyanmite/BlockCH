@@ -15,7 +15,8 @@
     "testnet:keys": "node scripts/keys.js",
     "testnet:deploy": "node --env-file=.env scripts/deploy.js",
     "testnet:verify": "node --env-file=.env scripts/verify.js",
-    "testnet:start": "node --env-file=.env server/index.js"
+    "testnet:start": "node --env-file=.env server/index.js",
+    "testnet:clean": "node --env-file=.env server/index.js --clean"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

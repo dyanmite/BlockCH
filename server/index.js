@@ -27,6 +27,8 @@ function save() {
 let events = [];
 let synced = BigInt(d.block) - 1n;
 let cache = { at: 0 };
+// --clean: don't list parcels that were already finished at startup. They stay on the blockchain.
+let hidden = process.argv.includes("--clean") ? null : new Set();
 async function sync() {
   const head = await history.getBlockNumber({ cacheTime: 0 });
   while (synced < head) {
@@ -54,12 +56,13 @@ async function load() {
     Promise.all(addresses.map((a) => pub.readContract({ ...c, functionName: "balanceOf", args: [a] }))),
     Promise.all(["seller", "courier"].map((r) => pub.readContract({ ...c, functionName: "lines", args: [people[r].address] }))),
   ]);
+  hidden ??= new Set(ids.filter((_, i) => STATES[units[i].state] === "Closed").map(Number));
   return (cache = {
     at: Date.now(), now: Number(block.timestamp), blockNumber: Number(block.number),
     units: units.map((u, i) => ({
       ...u, id: Number(ids[i]), state: STATES[u.state], name: db.records[u.record]?.name ?? "Item",
       events: events.filter((e) => e.args.id === ids[i]).map(({ name, args, tx }) => ({ name, args, tx })),
-    })),
+    })).filter((u) => !hidden.has(u.id)),
     balances: Object.fromEntries(ROLES.map((r, i) => [r, balances[i]])),
     lines: { seller: lines[0], courier: lines[1] },
   });

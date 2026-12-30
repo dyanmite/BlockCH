@@ -262,7 +262,7 @@ function render(force) {
 
   const typing = document.activeElement?.closest?.("form");
   const list = role === "buyer" || role === "seller" || role === "judge" ? st.units : st.units.filter((u) => u.state !== "Listed");
-  if (picked !== "new" && !list.some((u) => u.id === picked)) picked = list[0]?.id ?? (role === "seller" ? "new" : null);
+  if ((picked !== "new" || role !== "seller") && !list.some((u) => u.id === picked)) picked = list[0]?.id ?? (role === "seller" ? "new" : null);
   const u = list.find((x) => x.id === picked);
   const key = JSON.stringify([role, picked, list.map((x) => [x.id, x.state, x.hop, x.bench, x.deadline]), role === "backers" && [st.lines, st.balances]]);
   if (!force && (key === drawn || typing)) return tick();
